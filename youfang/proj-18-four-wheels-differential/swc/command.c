@@ -2,9 +2,9 @@
 #include "command.h"
 #include <string.h>
 
-const char command[vehicle_mode_max][32] = {"undefined", "stop", "turnleft", "turnright", "transleft", "transright"};
+const char command[vehicle_mode_max][32] = {"undefined", "stop", "turnleft", "turnright", "go"};
 
-vehicle_mode vehicle_command_detection(void)
+vehicle_mode vehicle_command_detection(char* buffer)
 {
     vehicle_mode ret_val = vehicle_mode_undefined;
     bool command_detected = false;
@@ -13,7 +13,7 @@ vehicle_mode vehicle_command_detection(void)
     {
         if (!command_detected)
         {
-            if (uart_check_contains_flash(command[i], strlen(command[i]) - 1))
+            if (NULL != strstr(buffer, command[i]))
             {
                 ret_val = i;
                 command_detected = true;

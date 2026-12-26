@@ -1,9 +1,44 @@
 #include "bsp_SysTick.h"
+#include "main.h"
 #include "Motor.h"
 #include "OLED.h"
 #include "command.h"
 #include "bsp_usart.h"
 #include "stm32f10x.h" // Device header
+#include <stddef.h>
+#include <string.h>
+
+/*
+ * Converts value (0..999) into buf as a NUL-terminated decimal string.
+ * buf must have space for at least 4 bytes (3 digits + '\0').
+ * Returns true on success, false if buf is NULL or buf_size < 4.
+ * If value > 999, clamps to "999" (change to your preferred overflow behavior).
+ */
+bool u16_to_str3(uint16_t value, char *buf, uint8_t buf_size) {
+    if (buf == NULL || buf_size < 4) {
+        return false;
+    }
+
+    if (value > 999) {
+        value = 999;
+    }
+
+    char tmp[3];
+    int i = 0;
+
+    do {
+        tmp[i++] = (char)('0' + (value % 10));
+        value /= 10;
+    } while (value > 0);
+
+    int out = 0;
+    while (i > 0) {
+        buf[out++] = tmp[--i];
+    }
+    buf[out] = '\0';
+
+    return true;
+}
 
 int main(void)
 {
@@ -27,8 +62,8 @@ int main(void)
         system_time_previous = system_time;
         system_time = systick_get_tick();
 
-        // check if any uart msg received every 1000ms
-        if (!(system_time % 1000u) && (system_time_previous % 1000u))
+        // check if any uart msg received every 100ms
+        if (!(system_time % TASK_RATE) && (system_time_previous % TASK_RATE))
         {
             // indicate the status of app software
             Usart_SendByte(DEBUG_USARTx, 'A');
@@ -51,7 +86,7 @@ int main(void)
             static vehicle_mode command_prev = vehicle_mode_undefined;
             vehicle_mode command = vehicle_mode_undefined;
 
-            command = vehicle_command_detection();
+            command = vehicle_command_detection(uart_buff);
 
             if (command != command_prev)
             {
@@ -63,27 +98,27 @@ int main(void)
             }
             command_prev  = command;
 
-            if (vehicle_mode_turn_left == command)
+            if (vehicle_mode_go == command)
             {
-                Car_TurnLeft(500);
+                Car_Forward(100);
+            }
+            else if (vehicle_mode_turn_left == command)
+            {
+                steer_by_angle(-5);
             }
             else if (vehicle_mode_turn_right == command)
             {
-                Car_TurnRight(500);
-            }
-            else if (vehicle_mode_trans_left == command)
-            {
-                Car_TransLeft(500);
-            }
-            else if (vehicle_mode_trans_right == command)
-            {
-                Car_TransRight(500);
+                steer_by_angle(5);
             }
             else if (vehicle_mode_stop == command)
             {
                 Car_Stop();
+                steer_reset();
             }
 
+            char steer_angle_char[] = "000";
+            u16_to_str3(get_steer_angle(), steer_angle_char, strlen(steer_angle_char));
+            OLED_ShowString(4, 1, steer_angle_char);
 
             // OTA request detection
             char target[] = "reset";

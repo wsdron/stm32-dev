@@ -7,12 +7,11 @@ typedef enum
     vehicle_mode_stop,
     vehicle_mode_turn_left,
     vehicle_mode_turn_right,
-    vehicle_mode_trans_left,
-    vehicle_mode_trans_right,
+    vehicle_mode_go,
     vehicle_mode_max
 }vehicle_mode;
 
-vehicle_mode vehicle_command_detection(void);
+vehicle_mode vehicle_command_detection(char* buffer);
 void get_command_value(vehicle_mode key, char* command_str);
 
 #endif

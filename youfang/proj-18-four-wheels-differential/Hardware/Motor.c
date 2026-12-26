@@ -1,6 +1,8 @@
 #include "Motor.h"
 #include "stm32f10x.h" // Device header
 
+static uint16_t turn_angle = 90u; 
+
 void Motor_Init()
 {
     // tim2 初始化
@@ -10,7 +12,7 @@ void Motor_Init()
     GPIO_InitTypeDef GPIO_InitStructure;
     GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AF_PP;
     GPIO_InitStructure.GPIO_Pin =
-        GPIO_Pin_0 | GPIO_Pin_1 | GPIO_Pin_2 | GPIO_Pin_3;
+        GPIO_Pin_0 | GPIO_Pin_1 | GPIO_Pin_2 | GPIO_Pin_3 | GPIO_Pin_8;
     GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
     GPIO_Init(GPIOA, &GPIO_InitStructure);
 
@@ -65,6 +67,65 @@ void Motor_Init()
     TIM_OC4Init(TIM4, &TIM_OCInitStructure);
 
     TIM_Cmd(TIM4, ENABLE);
+
+
+    // the steer motor - PA8, tim1, ch1
+	RCC_APB2PeriphClockCmd(RCC_APB2Periph_TIM1,ENABLE);
+
+    // GPIO A clock and pin8 config was done above    
+	
+	TIM_InternalClockConfig(TIM1);
+	TIM_TimeBaseInitStructure.TIM_ClockDivision = TIM_CKD_DIV1;
+	TIM_TimeBaseInitStructure.TIM_CounterMode = TIM_CounterMode_Up;
+	TIM_TimeBaseInitStructure.TIM_Period = 2000 -1;
+	TIM_TimeBaseInitStructure.TIM_Prescaler = 720 -1;
+	TIM_TimeBaseInitStructure.TIM_RepetitionCounter = 0;
+	TIM_TimeBaseInit(TIM1,&TIM_TimeBaseInitStructure);
+	
+	TIM_OCStructInit(&TIM_OCInitStructure);
+	TIM_OCInitStructure.TIM_OCMode = TIM_OCMode_PWM1;
+	TIM_OCInitStructure.TIM_OCPolarity = TIM_OCPolarity_High;
+	TIM_OCInitStructure.TIM_OutputState = TIM_OutputState_Enable;
+	TIM_OCInitStructure.TIM_Pulse =0;    //CCR
+	TIM_OC1Init(TIM1,&TIM_OCInitStructure);
+	
+	TIM_Cmd(TIM1,ENABLE);
+	TIM_CtrlPWMOutputs(TIM1,ENABLE);
+}
+
+void PWM_SetCompare1(uint16_t Compare)
+{
+	TIM_SetCompare1(TIM1,Compare);
+}
+
+void steer_by_angle(int16_t angle)
+{
+    int16_t angle_request = turn_angle + angle;
+
+    if (angle_request >= ANGLE_MIN_LIMIT && angle_request <= ANGLE_MAX_LIMIT)
+    {
+        turn_angle = angle_request;
+    }
+
+    uint16_t ccr = 0u;
+    ccr = turn_angle * 10.0f / 9.0f + 50.0f;
+
+	TIM_SetCompare1(TIM1, ccr);
+}
+
+void steer_reset(void)
+{
+    turn_angle = 90u;
+
+    uint16_t ccr = 0u;
+    ccr = turn_angle * 10.0f / 9.0f + 50.0f;
+
+	TIM_SetCompare1(TIM1, ccr);
+}
+
+uint16_t get_steer_angle(void)
+{
+    return turn_angle;
 }
 
 void Car_Forward(uint16_t Speed)
@@ -200,11 +261,11 @@ void Motor4_SetSpeed(uint8_t Dir, uint16_t Speed)
     if (Dir)
     {
         TIM_SetCompare4(TIM4, 0);
-        TIM_SetCompare3(TIM4, 500);
+        TIM_SetCompare3(TIM4, Speed);
     }
     else if (!Dir)
     {
         TIM_SetCompare3(TIM4, 0);
-        TIM_SetCompare4(TIM4, 500);
+        TIM_SetCompare4(TIM4, Speed);
     }
 }

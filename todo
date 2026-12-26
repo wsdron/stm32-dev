@@ -1,6 +1,12 @@
 - the controller is STM32F103VET6, sram 64KB, flash 512KB, 80GPIO, 100Pin total 
+- youfang controller is STM32F103C8T6, sram 20KB, flash 64KB, 2*15GPIO, 48Pin total 
 
 additional class
 - CAN, try add-on hardware, then communicate with usb-can dongle
 - bootloader
 - free rtos integration
+
+
+steer motor control
+- SG90 motor
+- period 20ms, duty cycle 0.5ms-2.5ms, 0-180, ccr 50 -> 0deg, 150 -> 90deg, 250 -> 180deg
