@@ -117,7 +117,7 @@ int main(void)
             }
 
             char steer_angle_char[] = "000";
-            u16_to_str3(get_steer_angle(), steer_angle_char, strlen(steer_angle_char));
+            u16_to_str3(get_steer_angle(), steer_angle_char, sizeof(steer_angle_char));
             OLED_ShowString(4, 1, steer_angle_char);
 
             // OTA request detection
